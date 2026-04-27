@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Daily Performance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#f2f2f7;--bg-card:#fff;--bg-card2:#f0f0f5;--bg-card3:#e8e8ef;
+  --border:rgba(0,0,0,0.08);--border-med:rgba(0,0,0,0.13);
+  --text:#1d1d1f;--text-2:#6e6e73;--text-3:#aeaeb2;
+  --green:#28cd41;--blue:#0066cc;--amber:#c47400;--red:#cc2200;--teal:#008080;
+  --header-blur:rgba(242,242,247,0.88);
+  --shadow:0 1px 3px rgba(0,0,0,0.06),0 6px 20px rgba(0,0,0,0.05);
+  --shadow-sm:0 1px 2px rgba(0,0,0,0.07);
+  --sans:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace;
+  --radius:16px;--radius-sm:10px;
+}
+[data-theme=dark]{
+  --bg:#000;--bg-card:#1c1c1e;--bg-card2:#2c2c2e;--bg-card3:#3a3a3c;
+  --border:rgba(255,255,255,0.08);--border-med:rgba(255,255,255,0.14);
+  --text:#f5f5f7;--text-2:#98989d;--text-3:#48484a;
+  --green:#30d158;--blue:#0a84ff;--amber:#ff9f0a;--red:#ff453a;--teal:#40c8c8;
+  --header-blur:rgba(0,0,0,0.88);
+  --shadow:0 2px 8px rgba(0,0,0,0.5),0 8px 28px rgba(0,0,0,0.35);
+  --shadow-sm:0 1px 4px rgba(0,0,0,0.4);
+}
+html,body{height:100%;min-height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;transition:background .3s,color .3s;overflow-x:hidden}
+
+/* WELCOME */
+#welcome-screen{position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:32px 24px;transition:opacity .5s ease,transform .5s ease}
+#welcome-screen.fade-out{opacity:0;transform:scale(1.02);pointer-events:none}
+#welcome-screen.hidden{display:none}
+.welcome-card{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.welcome-icon{width:72px;height:72px;border-radius:22px;background:var(--bg-card);border:.5px solid var(--border-med);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:28px;animation:icon-pop .6s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes icon-pop{from{opacity:0;transform:scale(.7) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.welcome-eyebrow{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:10px;animation:fade-up .5s .1s ease both}
+.welcome-title{font-size:32px;font-weight:600;letter-spacing:-.6px;line-height:1.15;color:var(--text);margin-bottom:10px;animation:fade-up .5s .15s ease both}
+.welcome-sub{font-size:15px;color:var(--text-2);line-height:1.6;margin-bottom:36px;animation:fade-up .5s .2s ease both}
+@keyframes fade-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.welcome-input-wrap{width:100%;margin-bottom:14px;animation:fade-up .5s .28s ease both}
+.welcome-input{width:100%;background:var(--bg-card);border:.5px solid var(--border-med);border-radius:var(--radius);padding:16px 20px;font-size:17px;font-family:var(--sans);font-weight:400;color:var(--text);outline:none;box-shadow:var(--shadow);transition:border-color .2s,box-shadow .2s;text-align:center}
+.welcome-input::placeholder{color:var(--text-3)}
+.welcome-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,102,204,.15),var(--shadow)}
+[data-theme=dark] .welcome-input:focus{box-shadow:0 0 0 3px rgba(10,132,255,.2),var(--shadow)}
+.welcome-btn{width:100%;background:var(--blue);color:#fff;border:none;border-radius:var(--radius);padding:16px 0;font-size:16px;font-weight:600;font-family:var(--sans);cursor:pointer;box-shadow:0 4px 16px rgba(0,102,204,.3);transition:opacity .15s,transform .1s;animation:fade-up .5s .34s ease both}
+[data-theme=dark] .welcome-btn{box-shadow:0 4px 16px rgba(10,132,255,.35)}
+.welcome-btn:hover{opacity:.88}.welcome-btn:active{transform:scale(.98)}.welcome-btn:disabled{opacity:.4;cursor:not-allowed}
+.welcome-hint{font-size:12px;color:var(--text-3);margin-top:16px;animation:fade-up .5s .4s ease both}
+
+/* APP */
+#app{opacity:0;transition:opacity .5s ease}
+#app.visible{opacity:1}
+
+/* HEADER */
+.header{position:sticky;top:0;z-index:100;background:var(--header-blur);backdrop-filter:saturate(200%) blur(24px);-webkit-backdrop-filter:saturate(200%) blur(24px);border-bottom:.5px solid var(--border)}
+.header-inner{max-width:1040px;margin:0 auto;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+@media(max-width:600px){.header-inner{padding:12px 16px}}
+.brand h1{font-size:18px;font-weight:600;letter-spacing:-.4px;line-height:1.2}
+.brand h1 span{color:var(--text-2);font-weight:400}
+.brand p{font-size:11px;color:var(--text-2);font-family:var(--mono);margin-top:2px}
+.header-right{display:flex;align-items:center;gap:8px}
+.date-nav{display:flex;align-items:center;gap:6px}
+.nav-btn{width:30px;height:30px;border-radius:50%;background:var(--bg-card);border:.5px solid var(--border-med);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;font-weight:600;box-shadow:var(--shadow-sm);transition:opacity .12s,transform .1s}
+.nav-btn:hover{opacity:.7}.nav-btn:active{transform:scale(.9)}
+.date-chip{padding:5px 12px;border-radius:20px;background:var(--bg-card);border:.5px solid var(--border-med);font-size:12px;font-family:var(--mono);color:var(--text-2);box-shadow:var(--shadow-sm);white-space:nowrap}
+.theme-toggle{position:relative;width:42px;height:24px;border-radius:12px;background:var(--bg-card2);border:.5px solid var(--border-med);cursor:pointer;transition:background .25s;flex-shrink:0}
+[data-theme=dark] .theme-toggle{background:var(--blue);border-color:transparent}
+.theme-toggle::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .22s cubic-bezier(.34,1.56,.64,1)}
+[data-theme=dark] .theme-toggle::after{transform:translateX(18px)}
+
+/* TAB BAR */
+.tab-bar{background:var(--header-blur);backdrop-filter:saturate(200%) blur(20px);-webkit-backdrop-filter:saturate(200%) blur(20px);border-bottom:.5px solid var(--border);position:sticky;top:57px;z-index:99}
+@media(max-width:600px){.tab-bar{top:53px}}
+.tab-inner{max-width:1040px;margin:0 auto;padding:0 28px;display:flex}
+@media(max-width:600px){.tab-inner{padding:0 16px}}
+.tab-btn{padding:11px 18px;font-size:13px;font-weight:500;color:var(--text-2);background:none;border:none;cursor:pointer;border-bottom:2px solid transparent;transition:color .15s,border-color .15s;font-family:var(--sans);white-space:nowrap}
+.tab-btn:hover{color:var(--text)}.tab-btn.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+@media(max-width:600px){.tab-btn{padding:10px 14px;font-size:12px}}
+
+/* MAIN */
+.main{max-width:1040px;margin:0 auto;padding:24px 28px 110px;width:100%}
+@media(max-width:600px){.main{padding:16px 16px 100px}}
+.tab-panel{display:none}.tab-panel.active{display:block}
+
+/* GREETING BANNER */
+.greeting-banner{background:var(--bg-card);border:.5px solid var(--border);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.greeting-left .greet{font-size:20px;font-weight:600;letter-spacing:-.3px;margin-bottom:2px}
+.greeting-left .greet-sub{font-size:13px;color:var(--text-2)}
+.greeting-streak{text-align:right;flex-shrink:0}
+.greeting-streak .streak-val{font-size:22px;font-weight:600;font-family:var(--mono);color:var(--amber)}
+.greeting-streak .streak-lbl{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);margin-top:2px}
+@media(max-width:480px){.greeting-banner{flex-direction:column;align-items:flex-start;gap:10px}.greeting-streak{text-align:left}}
+
+/* TWO COL */
+.today-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+@media(max-width:760px){.today-grid{grid-template-columns:1fr;gap:0}}
+
+/* SECTION */
+.section{margin-bottom:20px}
+@media(max-width:760px){.section{margin-bottom:14px}}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 2px}
+.section-label{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3)}
+.section-badge{font-size:10px;font-family:var(--mono);color:var(--text-3);background:var(--bg-card2);padding:2px 8px;border-radius:20px;border:.5px solid var(--border)}
+
+/* OVERVIEW */
+.overview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:500px){.overview-grid{grid-template-columns:repeat(2,1fr)}}
+.stat-card{background:var(--bg-card);border:.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);transition:background .25s}
+.stat-card .lbl{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);margin-bottom:6px}
+.stat-card .val{font-size:26px;font-weight:600;font-family:var(--mono);letter-spacing:-.04em;line-height:1}
+.stat-card .sub{font-size:11px;color:var(--text-3);margin-top:4px;font-family:var(--mono)}
+.val.green{color:var(--green)}.val.blue{color:var(--blue)}.val.amber{color:var(--amber)}.val.dim{color:var(--text-2)}.val.teal{color:var(--teal)}
+
+/* FIELD GROUP */
+.field-group{background:var(--bg-card);border:.5px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.field-row{display:flex;align-items:center;padding:0 16px;min-height:52px;border-bottom:.5px solid var(--border);gap:12px;transition:background .1s}
+.field-row:last-child{border-bottom:none}
+.field-row:focus-within{background:var(--bg-card2)}
+.field-label{flex:1;font-size:15px;color:var(--text);user-select:none}
+.field-unit{font-size:10px;font-weight:600;letter-spacing:.05em;color:var(--text-3);text-transform:uppercase;flex-shrink:0}
+.field-input{width:64px;text-align:right;background:transparent;border:none;font-family:var(--mono);font-size:17px;font-weight:500;color:var(--green);outline:none;caret-color:var(--blue);-moz-appearance:textfield;transition:color .15s}
+.field-input::-webkit-inner-spin-button,.field-input::-webkit-outer-spin-button{-webkit-appearance:none}
+.field-input::placeholder{color:var(--text-3);font-size:15px;font-weight:400}
+.field-input:focus{color:var(--blue)}
+
+/* REFLECTION */
+.reflection-card{background:var(--bg-card);border:.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.reflection-card textarea{background:transparent;border:none;width:100%;color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.65;resize:none;outline:none;min-height:110px;caret-color:var(--blue)}
+.reflection-card textarea::placeholder{color:var(--text-3)}
+
+/* AVERAGES */
+.avg-controls{display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.avg-controls label{font-size:13px;color:var(--text-2);white-space:nowrap}
+.range-select{background:var(--bg-card);border:.5px solid var(--border-med);border-radius:var(--radius-sm);padding:8px 32px 8px 14px;font-size:13px;font-family:var(--sans);color:var(--text);outline:none;cursor:pointer;box-shadow:var(--shadow-sm);appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.avg-meta{font-size:12px;font-family:var(--mono);color:var(--text-3);margin-left:auto}
+.avg-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+@media(max-width:600px){.avg-cards{grid-template-columns:repeat(2,1fr)}}
+.avg-card{background:var(--bg-card);border:.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.avg-card .lbl{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);margin-bottom:6px}
+.avg-card .val{font-size:22px;font-weight:600;font-family:var(--mono);letter-spacing:-.03em;line-height:1}
+.avg-card .sub{font-size:11px;color:var(--text-3);margin-top:4px;font-family:var(--mono)}
+.avg-card.c-green .val{color:var(--green)}.avg-card.c-blue .val{color:var(--blue)}.avg-card.c-amber .val{color:var(--amber)}.avg-card.c-teal .val{color:var(--teal)}
+
+/* TABLE */
+.avg-table-wrap{background:var(--bg-card);border:.5px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.tbl-head{display:flex;padding:10px 16px;border-bottom:.5px solid var(--border);font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.tbl-row{display:flex;align-items:center;padding:11px 16px;border-bottom:.5px solid var(--border);transition:background .1s}
+.tbl-row:last-child{border-bottom:none}
+.tbl-row:hover{background:var(--bg-card2)}
+.tbl-row.avg-row{background:var(--bg-card2);border-bottom:.5px solid var(--border-med)}
+.tbl-row.avg-row:hover{background:var(--bg-card3)}
+.c0{flex:1.6;font-size:13px;color:var(--text);font-weight:500}
+.c0.today{color:var(--blue)}.tbl-head .c0{flex:1.6}
+.cv{flex:1;text-align:right;font-size:13px;font-family:var(--mono);color:var(--text-2)}
+.cv.green{color:var(--green)}.cv.blue{color:var(--blue)}.cv.amber{color:var(--amber)}.cv.teal{color:var(--teal)}
+.avg-row .cv{color:var(--text);font-weight:500}
+.avg-row .c0{font-size:11px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em}
+@media(max-width:500px){.cv.hide-sm{display:none}.tbl-head .cv.hide-sm{display:none}}
+
+/* LOG */
+.log-card{background:var(--bg-card);border:.5px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.log-top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:.5px solid var(--border)}
+.log-top-left{font-size:12px;font-family:var(--mono);color:var(--text-2)}
+.log-entry{padding:12px 16px;border-bottom:.5px solid var(--border);cursor:pointer;transition:background .1s}
+.log-entry:last-child{border-bottom:none}
+.log-entry:hover{background:var(--bg-card2)}
+.log-entry-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.log-entry-date{font-size:13px;font-weight:600;color:var(--text)}
+.log-del{font-size:12px;color:var(--red);background:none;border:none;cursor:pointer;font-family:var(--sans);padding:2px 0 2px 12px}
+.log-del:hover{opacity:.7}
+.log-entry-stats{font-size:12px;color:var(--text-2);font-family:var(--mono)}
+.log-detail{padding:12px 16px;background:var(--bg-card2);border-top:.5px solid var(--border);font-size:12px;font-family:var(--mono);color:var(--text-2);line-height:2;white-space:pre;overflow-x:auto}
+.log-detail .hl{color:var(--text);font-weight:500}
+.log-detail .g{color:var(--green)}.log-detail .b{color:var(--blue)}.log-detail .a{color:var(--amber)}.log-detail .t{color:var(--teal)}
+.empty-state{padding:40px 16px;text-align:center;font-size:14px;color:var(--text-3)}
+
+/* DATA ACTIONS */
+.data-actions{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.btn-action{background:var(--bg-card);border:.5px solid var(--border-med);border-radius:var(--radius-sm);padding:9px 16px;font-size:13px;font-weight:500;font-family:var(--sans);color:var(--text);cursor:pointer;box-shadow:var(--shadow-sm);transition:opacity .15s}
+.btn-action:hover{opacity:.75}
+.btn-action.danger{color:var(--red);border-color:rgba(204,34,0,.2)}
+[data-theme=dark] .btn-action.danger{border-color:rgba(255,69,58,.25)}
+
+/* DIVIDER */
+.action-divider{width:.5px;background:var(--border-med);height:32px;align-self:center;flex-shrink:0}
+
+/* BOTTOM BAR */
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;padding:10px 28px calc(10px + env(safe-area-inset-bottom,0px));background:var(--header-blur);backdrop-filter:saturate(200%) blur(24px);-webkit-backdrop-filter:saturate(200%) blur(24px);border-top:.5px solid var(--border);display:flex;justify-content:center}
+@media(max-width:600px){.bottom-bar{padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}}
+.bar-inner{width:100%;max-width:1040px;display:flex;gap:10px;align-items:center}
+.btn-save{flex:1;background:var(--green);color:#000;border:none;border-radius:var(--radius-sm);padding:13px 0;font-size:15px;font-weight:600;font-family:var(--sans);cursor:pointer;letter-spacing:-.1px;transition:opacity .15s,transform .1s;box-shadow:0 4px 14px rgba(40,205,65,.3)}
+[data-theme=dark] .btn-save{box-shadow:0 4px 14px rgba(48,209,88,.35)}
+.btn-save:hover{opacity:.88}.btn-save:active{transform:scale(.98)}
+.save-status{font-size:11px;font-family:var(--mono);color:var(--text-3);white-space:nowrap}
+
+/* CONFIRM DIALOG */
+.dialog-overlay{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .2s}
+.dialog-overlay.show{opacity:1}
+.dialog-overlay.hidden{display:none}
+.dialog-box{background:var(--bg-card);border:.5px solid var(--border-med);border-radius:20px;padding:24px;max-width:340px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.3);transform:scale(.94) translateY(8px);transition:transform .25s cubic-bezier(.34,1.3,.64,1)}
+.dialog-overlay.show .dialog-box{transform:scale(1) translateY(0)}
+.dialog-icon{font-size:28px;margin-bottom:12px}
+.dialog-title{font-size:17px;font-weight:600;letter-spacing:-.3px;margin-bottom:6px}
+.dialog-body{font-size:14px;color:var(--text-2);line-height:1.55;margin-bottom:20px}
+.dialog-body strong{color:var(--red);font-weight:600}
+.dialog-btns{display:flex;gap:10px}
+.dialog-cancel{flex:1;background:var(--bg-card2);border:.5px solid var(--border-med);border-radius:var(--radius-sm);padding:12px 0;font-size:15px;font-weight:500;font-family:var(--sans);color:var(--text);cursor:pointer;transition:opacity .15s}
+.dialog-cancel:hover{opacity:.75}
+.dialog-confirm{flex:1;background:var(--red);border:none;border-radius:var(--radius-sm);padding:12px 0;font-size:15px;font-weight:600;font-family:var(--sans);color:#fff;cursor:pointer;transition:opacity .15s}
+.dialog-confirm:hover{opacity:.85}
+
+/* TOAST */
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(6px);background:var(--text);color:var(--bg);padding:8px 18px;border-radius:20px;font-size:13px;font-weight:500;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.2);z-index:999}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.hidden{display:none!important}
+</style>
+</head>
+<body data-theme="dark">
+
+<!-- WELCOME -->
+<div id="welcome-screen">
+  <div class="welcome-card">
+    <div class="welcome-icon">&#128247;</div>
+    <div class="welcome-eyebrow">Daily Performance</div>
+    <h2 class="welcome-title">What should I call you?</h2>
+    <p class="welcome-sub">Your name stays on your device.<br>No accounts, no cloud.</p>
+    <div class="welcome-input-wrap">
+      <input class="welcome-input" id="welcome-name" type="text" placeholder="Your first name" autocomplete="given-name" autocorrect="off" spellcheck="false" maxlength="30">
+    </div>
+    <button class="welcome-btn" id="welcome-btn" onclick="submitName()" disabled>Let's go</button>
+    <p class="welcome-hint">Press Enter or tap the button to continue</p>
+  </div>
+</div>
+
+<!-- CONFIRM DIALOG -->
+<div class="dialog-overlay hidden" id="dialog-overlay">
+  <div class="dialog-box">
+    <div class="dialog-icon" id="dialog-icon">&#9888;&#65039;</div>
+    <div class="dialog-title" id="dialog-title">Are you sure?</div>
+    <div class="dialog-body" id="dialog-body"></div>
+    <div class="dialog-btns">
+      <button class="dialog-cancel" onclick="closeDialog()">Cancel</button>
+      <button class="dialog-confirm" id="dialog-confirm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1 id="header-name">Daily Performance</h1>
+        <p id="date-full">Loading...</p>
+      </div>
+      <div class="header-right">
+        <div class="date-nav" id="date-nav-wrap">
+          <button class="nav-btn" onclick="shiftDay(-1)">&#8592;</button>
+          <div class="date-chip" id="date-chip">Today</div>
+          <button class="nav-btn" onclick="shiftDay(1)">&#8594;</button>
+        </div>
+        <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme"></button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tab-bar">
+    <div class="tab-inner">
+      <button class="tab-btn active" data-tab="today" onclick="switchTab('today')">Today</button>
+      <button class="tab-btn" data-tab="averages" onclick="switchTab('averages')">Averages</button>
+      <button class="tab-btn" data-tab="log" onclick="switchTab('log')">Log</button>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- TODAY -->
+    <div class="tab-panel active" id="tab-today">
+      <div class="greeting-banner">
+        <div class="greeting-left">
+          <div class="greet" id="greeting-text">Good morning</div>
+          <div class="greet-sub" id="greeting-sub">Ready to have a great shift?</div>
+        </div>
+        <div class="greeting-streak">
+          <div class="streak-val" id="streak-val">0</div>
+          <div class="streak-lbl">Day streak</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <div class="section-label">Today at a Glance</div>
+          <div class="section-badge" id="today-badge">unsaved</div>
+        </div>
+        <div class="overview-grid">
+          <div class="stat-card"><div class="lbl">Total Units</div><div class="val green" id="s-units">0</div></div>
+          <div class="stat-card"><div class="lbl">Appointments</div><div class="val blue" id="s-appts">0</div></div>
+          <div class="stat-card"><div class="lbl">Biz Intros</div><div class="val amber" id="s-biz">0</div></div>
+          <div class="stat-card"><div class="lbl">Queue Hours</div><div class="val dim" id="s-queue">0h</div></div>
+          <div class="stat-card"><div class="lbl">Sessions</div><div class="val teal" id="s-sessions">0</div></div>
+          <div class="stat-card"><div class="lbl">Sessions / Hr</div><div class="val teal" id="s-sph">--</div><div class="sub" id="s-sph-sub"></div></div>
+        </div>
+      </div>
+
+      <div class="today-grid">
+        <div>
+          <div class="section">
+            <div class="section-header"><div class="section-label">Performance</div></div>
+            <div class="field-group">
+              <div class="field-row"><span class="field-label">Appointments</span><span class="field-unit">appts</span><input class="field-input" type="number" id="f-appts" min="0" placeholder="0" inputmode="numeric" oninput="updateSummary()"></div>
+              <div class="field-row"><span class="field-label">Hours on Queue</span><span class="field-unit">hrs</span><input class="field-input" type="number" id="f-queue" min="0" step="0.5" placeholder="0" inputmode="decimal" oninput="updateSummary()"></div>
+              <div class="field-row"><span class="field-label">Sessions Taken</span><span class="field-unit">sessions</span><input class="field-input" type="number" id="f-sessions" min="0" placeholder="0" inputmode="numeric" oninput="updateSummary()"></div>
+              <div class="field-row"><span class="field-label">Business Intros</span><span class="field-unit">intros</span><input class="field-input" type="number" id="f-biz" min="0" placeholder="0" inputmode="numeric" oninput="updateSummary()"></div>
+            </div>
+          </div>
+          <div class="section">
+            <div class="section-header"><div class="section-label">Reflections</div></div>
+            <div class="reflection-card">
+              <textarea id="f-reflection" placeholder="Customer interactions, wins, challenges, proud moments..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="section">
+            <div class="section-header"><div class="section-label">Sales</div></div>
+            <div class="field-group">
+              <div class="field-row"><span class="field-label">iPhone</span><span class="field-unit">units</span><input class="field-input" type="number" id="f-iphone" min="0" placeholder="0" inputmode="numeric" oninput="updateSummary()"></div>
+              <div class="field-row"><span class="field-label">iPad</span><span class="field-unit">units</span><input class="field-input" type="number" id="f-ipad" min="0" placeholder="0" inputmode="numeric" oninput="updateSummary()"></div>
+              <div class="field-row"><span class="field-label">Apple Watch</span><span class="field-unit">units</span><input class="field-input" type="number" id="f-watch" min="0" placeholder="0" inputmode="numeric" oninput="updateSummary()"></div>
+              <div class="field-row"><span class="field-label">Mac</span><span class="field-unit">units</span><input class="field-input" type="number" id="f-mac" min="0" placeholder="0" inputmode="numeric" oninput="updateSummary()"></div>
+              <div class="field-row"><span class="field-label">Accessories</span><span class="field-unit">units</span><input class="field-input" type="number" id="f-acc" min="0" placeholder="0" inputmode="numeric" oninput="updateSummary()"></div>
+              <div class="field-row"><span class="field-label">Other</span><span class="field-unit">units</span><input class="field-input" type="number" id="f-other" min="0" placeholder="0" inputmode="numeric" oninput="updateSummary()"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AVERAGES -->
+    <div class="tab-panel" id="tab-averages">
+      <div class="avg-controls">
+        <label>Average over</label>
+        <select class="range-select" id="avg-range" onchange="renderAverages()">
+          <option value="7">Last 7 days</option>
+          <option value="14">Last 14 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="all">All time</option>
+        </select>
+        <div class="avg-meta" id="avg-meta"></div>
+      </div>
+      <div id="avg-content"></div>
+    </div>
+
+    <!-- LOG -->
+    <div class="tab-panel" id="tab-log">
+      <div class="data-actions">
+        <button class="btn-action" onclick="exportJSON()">Export JSON</button>
+        <button class="btn-action" onclick="document.getElementById('import-file').click()">Import JSON</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJSON(event)">
+        <div class="action-divider"></div>
+        <button class="btn-action danger" onclick="confirmClearEntries()">Clear Entries</button>
+        <button class="btn-action danger" onclick="confirmResetAll()">Reset Everything</button>
+      </div>
+      <div id="log-content"></div>
+    </div>
+
+  </main>
+
+  <div class="bottom-bar" id="bottom-bar">
+    <div class="bar-inner">
+      <button class="btn-save" onclick="saveEntry()">Save Entry</button>
+      <span class="save-status" id="save-status"></span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORE_KEY='perf_data_v5';
+const THEME_KEY='perf_theme_v5';
+const NAME_KEY='perf_name_v5';
+const FIELDS=['appts','queue','sessions','biz','iphone','ipad','watch','mac','acc','other','reflection'];
+const SALE_FIELDS=['iphone','ipad','watch','mac','acc','other'];
+
+let currentDate=todayKey(),expandedEntry=null,dbData={},userName='';
+
+// ── DATE UTILS ──
+function pad(n){return String(n).padStart(2,'0')}
+function todayKey(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function parseKey(k){const[y,m,d]=k.split('-');return new Date(+y,+m-1,+d)}
+function fmtFull(k){return parseKey(k).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}
+function fmtShort(k){return parseKey(k).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
+function fmtChip(k){return k===todayKey()?'Today':fmtShort(k)}
+function fmt1(n){if(isNaN(n)||!isFinite(n))return'--';return n%1===0?String(n):n.toFixed(1)}
+function avgArr(arr){return arr.length?arr.reduce((s,v)=>s+v,0)/arr.length:0}
+function gv(id){const v=document.getElementById(id)?.value;return v===''||v==null?0:parseFloat(v)||0}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function greeting(){const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening'}
+function shiftPhrase(){
+  const h=new Date().getHours(),saved=!!dbData[todayKey()];
+  if(saved)return"Today's entry is saved. Keep it up!";
+  if(h<10)return"Ready to have a great shift?";
+  if(h<14)return"Hope the morning has been strong.";
+  if(h<18)return"Afternoon hustle. You've got this.";
+  return"Closing strong. Let's wrap up the day.";
+}
+function calcStreak(){
+  const keys=Object.keys(dbData).sort().reverse();
+  if(!keys.length)return 0;
+  let streak=0,check=new Date();
+  if(!dbData[todayKey()])check.setDate(check.getDate()-1);
+  for(let i=0;i<365;i++){
+    const k=check.getFullYear()+'-'+pad(check.getMonth()+1)+'-'+pad(check.getDate());
+    if(dbData[k])streak++;else break;
+    check.setDate(check.getDate()-1);
+  }
+  return streak;
+}
+
+// ── PERSISTENCE ──
+function lsSave(d){try{localStorage.setItem(STORE_KEY,JSON.stringify(d));return true}catch{return false}}
+function lsLoad(){try{const v=localStorage.getItem(STORE_KEY);return v?JSON.parse(v):{}}catch{return{}}}
+function openDB(){
+  return new Promise((res,rej)=>{
+    const req=indexedDB.open('DailyPerf',1);
+    req.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains('entries'))db.createObjectStore('entries',{keyPath:'id'})};
+    req.onsuccess=e=>res(e.target.result);req.onerror=e=>rej(e.target.error);
+  });
+}
+async function idbPut(id,payload){
+  try{const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction('entries','readwrite');tx.objectStore('entries').put({id,payload});tx.oncomplete=()=>res(true);tx.onerror=e=>rej(e.target.error)})}catch{return false}
+}
+async function idbGet(id){
+  try{const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction('entries','readonly');const req=tx.objectStore('entries').get(id);req.onsuccess=e=>{const r=e.target.result;res(r?r.payload:null)};req.onerror=()=>res(null)})}catch{return null}
+}
+async function idbDelete(id){
+  try{const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction('entries','readwrite');tx.objectStore('entries').delete(id);tx.oncomplete=()=>res(true);tx.onerror=()=>rej()})}catch{return false}
+}
+async function saveAll(d){dbData=d;lsSave(d);await idbPut('main',JSON.stringify(d))}
+async function loadAll(){
+  const ls=lsLoad();const idbRaw=await idbGet('main');const idb=idbRaw?JSON.parse(idbRaw):{};
+  const merged={...(Object.keys(idb).length>Object.keys(ls).length?ls:idb),...(Object.keys(idb).length>Object.keys(ls).length?idb:ls)};
+  dbData=merged;lsSave(merged);await idbPut('main',JSON.stringify(merged));return merged;
+}
+async function saveName(name){userName=name;localStorage.setItem(NAME_KEY,name);await idbPut('name',name)}
+async function loadName(){return localStorage.getItem(NAME_KEY)||await idbGet('name')||null}
+
+// ── DIALOG ──
+let dialogCallback=null;
+function showDialog({icon,title,body,confirmLabel,onConfirm}){
+  document.getElementById('dialog-icon').textContent=icon||'⚠️';
+  document.getElementById('dialog-title').textContent=title||'Are you sure?';
+  document.getElementById('dialog-body').innerHTML=body||'';
+  document.getElementById('dialog-confirm').textContent=confirmLabel||'Confirm';
+  dialogCallback=onConfirm;
+  const overlay=document.getElementById('dialog-overlay');
+  overlay.classList.remove('hidden');
+  requestAnimationFrame(()=>overlay.classList.add('show'));
+}
+function closeDialog(){
+  const overlay=document.getElementById('dialog-overlay');
+  overlay.classList.remove('show');
+  setTimeout(()=>overlay.classList.add('hidden'),200);
+  dialogCallback=null;
+}
+document.getElementById('dialog-confirm').addEventListener('click',()=>{
+  if(dialogCallback)dialogCallback();
+  closeDialog();
+});
+document.getElementById('dialog-overlay').addEventListener('click',e=>{if(e.target===e.currentTarget)closeDialog()});
+
+// ── RESET ACTIONS ──
+function confirmClearEntries(){
+  showDialog({
+    icon:'🗑️',
+    title:'Clear all entries?',
+    body:'This will permanently delete <strong>all logged performance data</strong>. Your name and preferences will be kept.',
+    confirmLabel:'Clear Entries',
+    onConfirm:async()=>{await saveAll({});expandedEntry=null;renderLog();updateSummary();showToast('All entries cleared')}
+  });
+}
+function confirmResetAll(){
+  showDialog({
+    icon:'🔄',
+    title:'Reset everything?',
+    body:'This will delete <strong>all data, your name, and all settings</strong> — returning the app to first launch. This cannot be undone.',
+    confirmLabel:'Reset Everything',
+    onConfirm:async()=>{
+      // Wipe all localStorage keys
+      [STORE_KEY,THEME_KEY,NAME_KEY].forEach(k=>localStorage.removeItem(k));
+      // Wipe IDB
+      await idbDelete('main');await idbDelete('name');
+      // Reset in-memory
+      dbData={};userName='';
+      // Reset theme to dark
+      document.body.setAttribute('data-theme','dark');
+      // Hide app, show welcome
+      document.getElementById('app').classList.remove('visible');
+      const ws=document.getElementById('welcome-screen');
+      ws.classList.remove('hidden','fade-out');
+      // Reset welcome input
+      const inp=document.getElementById('welcome-name');
+      inp.value='';
+      document.getElementById('welcome-btn').disabled=true;
+      setTimeout(()=>inp.focus(),300);
+    }
+  });
+}
+
+// ── WELCOME ──
+function submitName(){
+  const input=document.getElementById('welcome-name');
+  const name=input.value.trim();if(!name)return;
+  saveName(name);launchApp(name);
+}
+function launchApp(name){
+  const ws=document.getElementById('welcome-screen');const app=document.getElementById('app');
+  ws.classList.add('fade-out');
+  setTimeout(()=>{ws.classList.add('hidden');app.classList.add('visible');applyName(name);loadDate()},480);
+}
+function applyName(name){
+  document.getElementById('header-name').innerHTML='Welcome, <span>'+escHtml(name)+'</span>';
+  document.getElementById('greeting-text').textContent=greeting()+', '+name+'!';
+  document.getElementById('greeting-sub').textContent=shiftPhrase();
+  document.getElementById('streak-val').textContent=calcStreak();
+}
+
+// ── NAV ──
+function shiftDay(n){
+  const d=parseKey(currentDate);d.setDate(d.getDate()+n);
+  currentDate=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());loadDate();
+}
+function loadDate(){
+  document.getElementById('date-full').textContent=fmtFull(currentDate);
+  document.getElementById('date-chip').textContent=fmtChip(currentDate);
+  const entry=dbData[currentDate]||{};
+  FIELDS.forEach(f=>{const el=document.getElementById('f-'+f);if(!el)return;el.value=(entry[f]!=null&&entry[f]!=='')?entry[f]:''});
+  updateSummary();
+}
+
+// ── SUMMARY ──
+function updateSummary(){
+  const units=SALE_FIELDS.reduce((s,f)=>s+gv('f-'+f),0);
+  const queue=gv('f-queue'),sessions=gv('f-sessions'),sph=queue>0?sessions/queue:null;
+  document.getElementById('s-units').textContent=units;
+  document.getElementById('s-appts').textContent=gv('f-appts');
+  document.getElementById('s-biz').textContent=gv('f-biz');
+  document.getElementById('s-queue').textContent=queue+'h';
+  document.getElementById('s-sessions').textContent=sessions;
+  const sphEl=document.getElementById('s-sph'),sphSub=document.getElementById('s-sph-sub');
+  if(sph!==null){sphEl.textContent=fmt1(sph);sphSub.textContent=sessions+' sess / '+queue+'h'}
+  else{sphEl.innerHTML='<span style="font-size:18px;color:var(--text-3)">--</span>';sphSub.textContent='enter sessions + hours'}
+  const saved=!!dbData[currentDate];
+  const badge=document.getElementById('today-badge');
+  badge.textContent=saved?'saved':'unsaved';badge.style.color=saved?'var(--green)':'var(--text-3)';
+  document.getElementById('save-status').textContent=saved?'saved':'unsaved';
+}
+
+// ── SAVE ──
+async function saveEntry(){
+  const entry={};
+  FIELDS.forEach(f=>{const el=document.getElementById('f-'+f);if(!el)return;entry[f]=f==='reflection'?el.value.trim():(el.value===''?null:parseFloat(el.value))});
+  const data={...dbData};data[currentDate]=entry;
+  await saveAll(data);updateSummary();
+  document.getElementById('streak-val').textContent=calcStreak();
+  document.getElementById('greeting-sub').textContent=shiftPhrase();
+  showToast('Entry saved');
+}
+
+// ── AVERAGES ──
+function getRangeKeys(){
+  const val=document.getElementById('avg-range').value,keys=Object.keys(dbData).sort().reverse();
+  if(val==='all')return keys;
+  const n=parseInt(val),cutoff=new Date();cutoff.setDate(cutoff.getDate()-n+1);
+  const cutStr=cutoff.getFullYear()+'-'+pad(cutoff.getMonth()+1)+'-'+pad(cutoff.getDate());
+  return keys.filter(k=>k>=cutStr);
+}
+function renderAverages(){
+  const keys=getRangeKeys(),el=document.getElementById('avg-content'),metaEl=document.getElementById('avg-meta');
+  if(!keys.length){el.innerHTML='<div class="empty-state">No entries in this range yet.</div>';metaEl.textContent='';return}
+  metaEl.textContent=keys.length+' day'+(keys.length===1?'':'s')+' of data';
+  const entries=keys.map(k=>dbData[k]);
+  function af(f){return avgArr(entries.map(e=>e[f]||0))}
+  function sf(f){return entries.reduce((s,e)=>s+(e[f]||0),0)}
+  const avgUnits=avgArr(entries.map(e=>SALE_FIELDS.reduce((s,f)=>s+(e[f]||0),0)));
+  const sphDays=entries.filter(e=>(e.queue||0)>0).map(e=>(e.sessions||0)/(e.queue||1));
+  const avgSph=sphDays.length?avgArr(sphDays):null;
+  const totalUnits=SALE_FIELDS.reduce((s,f)=>s+sf(f),0);
+  const cards=[
+    {lbl:'Avg Units / Day',val:fmt1(avgUnits),cls:'c-green'},
+    {lbl:'Avg Appointments',val:fmt1(af('appts')),cls:'c-blue'},
+    {lbl:'Avg Biz Intros',val:fmt1(af('biz')),cls:'c-amber'},
+    {lbl:'Avg Sessions / Day',val:fmt1(af('sessions')),cls:'c-teal'},
+    {lbl:'Avg Sessions / Hr',val:avgSph!==null?fmt1(avgSph):'--',sub:avgSph!==null?sphDays.length+' days w/ queue data':'no queue data yet',cls:'c-teal'},
+    {lbl:'Avg Queue Hours',val:fmt1(af('queue'))+'h',cls:''},
+    {lbl:'Total Units Sold',val:totalUnits,cls:''},
+    {lbl:'Days Logged',val:keys.length,cls:''},
+  ];
+  let html='<div class="avg-cards">'+cards.map(c=>`<div class="avg-card ${c.cls}"><div class="lbl">${c.lbl}</div><div class="val">${c.val}</div>${c.sub?'<div class="sub">'+c.sub+'</div>':''}</div>`).join('')+'</div>';
+  html+='<div class="avg-table-wrap"><div class="tbl-head"><div class="c0">Date</div><div class="cv">Units</div><div class="cv">Appts</div><div class="cv">Sessions</div><div class="cv">S/Hr</div><div class="cv hide-sm">Queue</div></div>';
+  html+='<div class="tbl-row avg-row"><div class="c0">Avg / Day</div><div class="cv green">'+fmt1(avgUnits)+'</div><div class="cv blue">'+fmt1(af('appts'))+'</div><div class="cv teal">'+fmt1(af('sessions'))+'</div><div class="cv teal">'+(avgSph!==null?fmt1(avgSph):'--')+'</div><div class="cv hide-sm">'+fmt1(af('queue'))+'h</div></div>';
+  keys.forEach(k=>{
+    const e=dbData[k],units=SALE_FIELDS.reduce((s,f)=>s+(e[f]||0),0),sph=(e.queue&&e.queue>0)?(e.sessions||0)/e.queue:null,isT=k===todayKey();
+    html+='<div class="tbl-row"><div class="c0'+(isT?' today':'')+'">'+fmtShort(k)+(isT?' &middot; Today':'')+'</div><div class="cv green">'+units+'</div><div class="cv blue">'+(e.appts||0)+'</div><div class="cv teal">'+(e.sessions||0)+'</div><div class="cv teal">'+(sph!==null?fmt1(sph):'--')+'</div><div class="cv hide-sm">'+(e.queue||0)+'h</div></div>';
+  });
+  el.innerHTML=html+'</div>';
+}
+
+// ── LOG ──
+function renderLog(){
+  const el=document.getElementById('log-content'),keys=Object.keys(dbData).sort().reverse();
+  if(!keys.length){el.innerHTML='<div class="log-card"><div class="empty-state">No entries yet.</div></div>';return}
+  let html='<div class="log-card"><div class="log-top"><span class="log-top-left">'+keys.length+' entr'+(keys.length===1?'y':'ies')+'</span></div>';
+  html+=keys.map(k=>{
+    const e=dbData[k],units=SALE_FIELDS.reduce((s,f)=>s+(e[f]||0),0),sph=(e.queue&&e.queue>0)?fmt1((e.sessions||0)/e.queue):'--',det=expandedEntry===k?buildDetail(e,sph):'';
+    return '<div class="log-entry" onclick="toggleEntry(\''+k+'\')">'
+      +'<div class="log-entry-top"><span class="log-entry-date">'+fmtShort(k)+(k===todayKey()?' &middot; Today':'')+'</span>'
+      +'<button class="log-del" onclick="event.stopPropagation();deleteEntry(\''+k+'\')">Delete</button></div>'
+      +'<div class="log-entry-stats">'+units+' units &middot; '+(e.appts||0)+' appts &middot; '+(e.sessions||0)+' sessions &middot; '+sph+' s/hr</div>'
+      +det+'</div>';
+  }).join('');
+  el.innerHTML=html+'</div>';
+}
+function buildDetail(e,sph){
+  const r=v=>v||0;
+  return '<div class="log-detail"><span class="hl">PERFORMANCE</span>\n  Appointments    <span class="b">'+r(e.appts)+'</span>\n  Queue Hours     '+r(e.queue)+'h\n  Sessions        <span class="t">'+r(e.sessions)+'</span>\n  Sessions / Hr   <span class="t">'+sph+'</span>\n  Biz Intros      <span class="a">'+r(e.biz)+'</span>\n\n<span class="hl">SALES</span>\n  iPhone          <span class="g">'+r(e.iphone)+'</span>\n  iPad            <span class="g">'+r(e.ipad)+'</span>\n  Apple Watch     <span class="g">'+r(e.watch)+'</span>\n  Mac             <span class="g">'+r(e.mac)+'</span>\n  Accessories     <span class="g">'+r(e.acc)+'</span>\n  Other           <span class="g">'+r(e.other)+'</span>'+(e.reflection?'\n\n<span class="hl">REFLECTION</span>\n'+escHtml(e.reflection):'')+'</div>';
+}
+function toggleEntry(k){expandedEntry=expandedEntry===k?null:k;renderLog()}
+async function deleteEntry(k){
+  const data={...dbData};delete data[k];await saveAll(data);
+  if(expandedEntry===k)expandedEntry=null;renderLog();showToast('Entry deleted');
+}
+
+// ── EXPORT/IMPORT ──
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(dbData,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='performance_'+todayKey()+'.json';a.click();URL.revokeObjectURL(url);showToast('Exported');
+}
+async function importJSON(e){
+  const file=e.target.files[0];if(!file)return;
+  try{
+    const text=await file.text(),parsed=JSON.parse(text);
+    if(typeof parsed!=='object'||Array.isArray(parsed))throw new Error('Invalid format');
+    await saveAll({...dbData,...parsed});loadDate();showToast('Imported '+Object.keys(parsed).length+' entries');
+  }catch(err){showToast('Import failed: '+err.message)}
+  e.target.value='';
+}
+
+// ── TABS ──
+function switchTab(tab){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.querySelector('[data-tab='+tab+']').classList.add('active');
+  document.getElementById('bottom-bar').classList.toggle('hidden',tab!=='today');
+  document.getElementById('date-nav-wrap').classList.toggle('hidden',tab!=='today');
+  if(tab==='averages')renderAverages();if(tab==='log')renderLog();
+}
+
+// ── THEME ──
+function toggleTheme(){
+  const isDark=document.body.getAttribute('data-theme')==='dark',next=isDark?'light':'dark';
+  document.body.setAttribute('data-theme',next);localStorage.setItem(THEME_KEY,next);
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ── INIT ──
+async function init(){
+  const savedTheme=localStorage.getItem(THEME_KEY);
+  if(savedTheme)document.body.setAttribute('data-theme',savedTheme);
+  else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme:light)').matches)document.body.setAttribute('data-theme','light');
+  await loadAll();
+  const name=await loadName();
+  if(name){
+    document.getElementById('welcome-screen').classList.add('hidden');
+    document.getElementById('app').classList.add('visible');
+    applyName(name);loadDate();
+  } else {
+    const input=document.getElementById('welcome-name'),btn=document.getElementById('welcome-btn');
+    input.addEventListener('input',()=>{btn.disabled=!input.value.trim()});
+    input.addEventListener('keydown',e=>{if(e.key==='Enter'&&input.value.trim())submitName()});
+    setTimeout(()=>input.focus(),300);
+  }
+}
+init();
+</script>
+</body>
+</html>
